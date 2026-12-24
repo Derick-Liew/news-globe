@@ -1,0 +1,6 @@
+node_modules
+dist
+collector/cache
+__pycache__
+public/data
+*.apk

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">News Globe</string>
+    <string name="title_activity_main">News Globe</string>
+    <string name="package_name">com.derick.newsglobe</string>
+    <string name="custom_url_scheme">com.derick.newsglobe</string>
+</resources>

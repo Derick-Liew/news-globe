@@ -1,0 +1,53 @@
+# The "small server": GitHub runs this about every 30 minutes, for free.
+# 1) collect the news  2) keep it in the "data" branch  3) publish the website the app reads.
+name: Update news
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: news
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - name: Get the news saved earlier
+        run: |
+          mkdir -p public/data
+          if git fetch --depth=1 origin data; then git archive FETCH_HEAD | tar -x -C public/data; fi
+      - uses: actions/cache@v4
+        with:
+          path: collector/cache
+          key: news-${{ github.run_id }}
+          restore-keys: news-
+      - name: Collect the news (and up to 100 older missing hours)
+        run: python collector/collect.py --days 30 --fill 100
+      - name: Save the news
+        run: |
+          cd public/data
+          git init -q -b data
+          git add .
+          git -c user.name=news-bot -c user.email=news-bot@users.noreply.github.com commit -qm "News data"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
+          rm -rf .git
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      - id: deploy
+        uses: actions/deploy-pages@v4
